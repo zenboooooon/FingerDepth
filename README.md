@@ -68,3 +68,56 @@ ROI median / hand mask（Phase 3）、時系列ラベルfilter（Phase 4）、Te
 
 - MediaPipe: Apache License 2.0。
 - Depth ProとUniDepthの利用条件は各モデルのライセンスに従います。
+
+## Phase 9: 指先深度の時系列補正
+
+固定した単一フレームStudentの予測と、人差し指の5/6/7/8番landmarkのXYを入力に、直近8フレームの因果Transformerが現在の光軸方向深度［m］を補正します。`configs/temporal_training.toml` はtrain 6動画、validation 1動画を参照します。現在のStudent checkpointはこの7動画で学習または選択されているため、この設定による結果は**探索的評価**です。未知撮影に対する改善の証拠としては使えません。独立testとsession単位のOOF Student checkpointを用意してから本評価を行ってください。
+
+```bash
+uv run --locked python scripts/build_temporal_dataset.py --config configs/temporal_training.toml --audit-only
+uv run --locked python scripts/build_temporal_dataset.py --config configs/temporal_training.toml --device cuda:0
+uv run --locked python scripts/train_temporal_transformer.py --config configs/temporal_training.toml --device cuda:0 --num-workers 4
+uv run --locked python scripts/evaluate_temporal_transformer.py --run-manifest outputs/phase9_temporal/runs/<run_id>/run_manifest.json --device cuda:0 --benchmark-full-pipeline
+```
+
+`--audit-only` はprepared・教師・checkpointの対応、分割、8/16フレーム候補数、Student学習集合との重複を表示します。GPUがなければ各CLIの`--device cpu`を使えます。キャッシュ生成は元動画の全フレームを基準にし、教師が棄却されたフレームも有効な観測として保持します。trainの水平反転には反転画像をStudentへ再入力します。キャッシュには入力と実装のハッシュを保存し、変更後の再利用を拒否します。入力や設定を変える場合は`[output].cache_dir`を新しい場所へ変更してください。
+
+学習CLIの`--context-length 1|4|8|16`と`--seed`で比較用runを分けられます。学習結果は`[output].runs_dir/<run_id>`にbest/last checkpoint、履歴、run manifestを保存します。評価はvalidation動画を順に再生し、同じ有効フレームでStudent、causal EMA、Temporalの教師に対する誤差を比較します。EMA係数はvalidationの動画macro MAEで選びます。`evaluation_validation/`にはフレーム別CSV、集計JSON、深度時系列SVGを出力します。`--benchmark-full-pipeline`は画像読込・前処理・Student・Temporalのbatch=1遅延を測り、手検出は含みません。教師はDepth Proの疑似ラベルであり、実測深度の絶対精度ではありません。静止区間・反転区間を指定する注釈、独立testの測定は未実施です。
+
+### Studentも更新する共同微調整
+
+`configs/temporal_joint_finetune.toml` は上記の観測キャッシュとT=8 checkpointから開始し、Studentの画像ViT・融合部・深度headとTemporalを同時に更新します。学習では教師を除外した観測も履歴へ残し、画像から計算した現在のStudent深度をTemporalへ渡します。結果は独立testを伴わない探索実験です。
+
+```bash
+uv run --locked python scripts/train_joint_temporal.py --config configs/temporal_joint_finetune.toml --device cuda:0
+uv run --locked python scripts/evaluate_joint_temporal.py --run-manifest outputs/phase9_temporal/joint_runs/<run_id>/run_manifest.json --device cuda:0
+```
+
+評価JSONとフレーム別CSVはrun内の`joint_evaluation_validation/`に保存します。元Student・EMAと再学習後Student・EMA・共同Temporalを同じ教師有効フレームで比較します。
+
+6本のtrain動画で実行した結果は [共同微調整レポート](reports/phase9_temporal_joint_finetune_results.md) に記載しています。最良のepoch 3ではStudentの画像ViTも更新されました。validationでのMAEは再学習Student＋EMAが14.161 mm、共同Temporalが14.540 mmでした。共同Temporalによる追加改善は確認できていません。
+
+### 既存重みを使わない共同学習
+
+`configs/temporal_joint_random_mse.toml` ではStudentのViTとTemporalを新規生成し、StudentにMSEの補助損失を与えます。深度headの初期biasと入力正規化にはtrain教師の統計値だけを使います。観測キャッシュは同じ6 train/1 validationのフレームと疑似ラベルを再利用し、元Studentの重みを学習の初期値には使いません。
+
+```bash
+uv run --locked python scripts/train_joint_temporal.py --config configs/temporal_joint_random_mse.toml --device cuda:0
+uv run --locked python scripts/evaluate_joint_temporal.py --run-manifest outputs/phase9_temporal/joint_runs/<run_id>/run_manifest.json --device cuda:0
+```
+
+Student単体をランダム初期値から学習する場合は、同じ6 train/1 validationのStudent datasetを使います。画像ViTも凍結しません。
+
+```bash
+uv run --locked python scripts/train_student_transformer.py \
+  --dataset-manifest outputs/retrain_img6681_6682/dataset/dataset_manifest.json \
+  --expected-dataset-manifest-sha256 0a1471a0e61a3abd983592b5021edaab0f927197590cb4ea8a94ff88c6c7f876 \
+  --output-dir outputs/phase9_temporal/student_random_init_6train \
+  --no-pretrained --epochs 40 --batch-size 32 \
+  --encoder-learning-rate 0.0001 --head-learning-rate 0.0001 \
+  --warmup-fraction 0.05 --early-stopping-patience 12 \
+  --exclude-teacher-spikes --teacher-max-depth-m 0.8 \
+  --precision float32 --seed 20261015 --device cuda:0
+```
+
+共同scratchは最良checkpointでもStudent予測がほぼ定数になり、共同Temporalのvalidation MAEは21.441 mmまたは22.698 mmでした。Student単体scratchは入力依存の深度を学習し、同一1,043標本でMAE 24.899 mmでした。設定・比較範囲は [ランダム初期値学習レポート](reports/phase9_temporal_random_initialization_results.md) を参照してください。

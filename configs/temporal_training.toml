@@ -1,0 +1,102 @@
+# Phase 9: 6 train動画 + 1 validation動画。Studentは同じデータで学習・選択されているため探索的評価。
+
+[[sequences]]
+session_id = "f-move-4-8e71cad047e1"
+sequence_id = "f-move-4-8e71cad047e1"
+split = "train"
+prepared_manifest = "outputs/training_pipeline/processed/videos/f-move-4-8e71cad047e1/b94d390b4bc0cef7aaf1baf552036b34196ee26e621450123b4bf47ad02bbd1b/prepared/manifest.json"
+teacher_manifest = "outputs/training_pipeline/processed/videos/f-move-4-8e71cad047e1/b94d390b4bc0cef7aaf1baf552036b34196ee26e621450123b4bf47ad02bbd1b/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[[sequences]]
+session_id = "f-move-5-b10c50fb31d7"
+sequence_id = "f-move-5-b10c50fb31d7"
+split = "validation"
+prepared_manifest = "outputs/training_pipeline/processed/videos/f-move-5-b10c50fb31d7/046bfeebd64a17b02cb6a7364000d9e7bf6dcae7b389ee66186d401a74758d45/prepared/manifest.json"
+teacher_manifest = "outputs/training_pipeline/processed/videos/f-move-5-b10c50fb31d7/046bfeebd64a17b02cb6a7364000d9e7bf6dcae7b389ee66186d401a74758d45/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[[sequences]]
+session_id = "finger-movement-3-6050106a4dc2"
+sequence_id = "finger-movement-3-6050106a4dc2"
+split = "train"
+prepared_manifest = "outputs/training_pipeline/processed/videos/finger-movement-3-6050106a4dc2/1507de3c71a37ac32838f0bdcca40037a5f56bd85e0c9503c1bc3fbbe014f837/prepared/manifest.json"
+teacher_manifest = "outputs/training_pipeline/processed/videos/finger-movement-3-6050106a4dc2/1507de3c71a37ac32838f0bdcca40037a5f56bd85e0c9503c1bc3fbbe014f837/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[[sequences]]
+session_id = "finger-movement-4-1a9bbadaa0af"
+sequence_id = "finger-movement-4-1a9bbadaa0af"
+split = "train"
+prepared_manifest = "outputs/training_pipeline/processed/videos/finger-movement-4-1a9bbadaa0af/952ed8a1f8ba1aca0327d2568c7d258dd09136448941f004589f811b2e6ecf02/prepared/manifest.json"
+teacher_manifest = "outputs/training_pipeline/processed/videos/finger-movement-4-1a9bbadaa0af/952ed8a1f8ba1aca0327d2568c7d258dd09136448941f004589f811b2e6ecf02/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[[sequences]]
+session_id = "finger-movement-f052d06f5b8e"
+sequence_id = "finger-movement-f052d06f5b8e"
+split = "train"
+prepared_manifest = "outputs/training_pipeline/processed/videos/finger-movement-f052d06f5b8e/67dd151e146de5f8e257fce1f7a676a95ebce3c1f7a841698602882cb5976497/prepared/manifest.json"
+teacher_manifest = "outputs/training_pipeline/processed/videos/finger-movement-f052d06f5b8e/67dd151e146de5f8e257fce1f7a676a95ebce3c1f7a841698602882cb5976497/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[[sequences]]
+session_id = "img-6681-ec4ff382e615"
+sequence_id = "img-6681-ec4ff382e615"
+split = "train"
+prepared_manifest = "outputs/retrain_img6681_6682/processed/img-6681/prepared/manifest.json"
+teacher_manifest = "outputs/retrain_img6681_6682/processed/img-6681/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[[sequences]]
+session_id = "img-6682-ecff609795d6"
+sequence_id = "img-6682-ecff609795d6"
+split = "train"
+prepared_manifest = "outputs/retrain_img6681_6682/processed/img-6682/prepared/manifest.json"
+teacher_manifest = "outputs/retrain_img6681_6682/processed/img-6682/teacher/dataset_manifest.json"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+fold_id = "in_sample"
+
+[output]
+cache_dir = "outputs/phase9_temporal/cache_six_train_exploratory_v2"
+runs_dir = "outputs/phase9_temporal/runs"
+
+[continuity]
+max_time_gap_ms = 150
+max_landmark_shift = 0.35
+
+[teacher_filter]
+frame_radius = 3
+min_neighbors = 3
+absolute_floor_m = 0.15
+relative_floor_fraction = 0.50
+mad_multiplier = 6.0
+mad_scale = 1.4826
+max_depth_m = 0.8
+
+[augmentation]
+hflip = true
+
+[model]
+context_length = 8
+d_model = 64
+num_layers = 2
+num_heads = 4
+feedforward_dim = 256
+dropout = 0.1
+
+[training]
+epochs = 50
+batch_size = 128
+learning_rate = 0.0003
+weight_decay = 0.01
+huber_delta_m = 0.01
+patience = 8
+gradient_clip = 1.0
+seed = 20261013

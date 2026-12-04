@@ -1,4 +1,4 @@
-'学習済みモデルを動画に適用し、指先の深度・三次元軌跡と画像上の注釈を描画するデモを生成します。'
+"学習済みモデルを動画に適用し、指先の深度・三次元軌跡と画像上の注釈を描画するデモを生成します。"
 
 from __future__ import annotations
 
@@ -525,12 +525,11 @@ def load_student_model(
         raise ValueError("unsupported student checkpoint")
     if checkpoint.get("dataset_manifest_sha256") != inputs.dataset_manifest_sha256:
         raise ValueError("checkpoint and run manifest refer to different student datasets")
-    model_config = _model_config_from_checkpoint(checkpoint.get("model_config"))
-    training_config = _training_config_from_checkpoint(checkpoint.get("training_config"))
-    model = FingertipDepthStudent(model_config, initial_depth_bias_m=0.0)
-    model.load_state_dict(checkpoint["model_state_dict"], strict=True)
-    model.to(device)
-    model.eval()
+    from .student_inference import load_student_checkpoint
+
+    model, training_config, _, checkpoint = load_student_checkpoint(
+        inputs.checkpoint_path, device=str(device), expected_sha256=inputs.checkpoint_sha256
+    )
     return model, training_config, device, checkpoint
 
 

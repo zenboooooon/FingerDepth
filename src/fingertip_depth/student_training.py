@@ -1,4 +1,4 @@
-'疑似ラベルデータの検証、任意の教師外れ値除外、生徒モデルの訓練と評価、チェックポイントや監査記録の保存を担当します。'
+"疑似ラベルデータの検証、任意の教師外れ値除外、生徒モデルの訓練と評価、チェックポイントや監査記録の保存を担当します。"
 
 from __future__ import annotations
 
@@ -704,8 +704,7 @@ def apply_teacher_spike_filter(
 
                 temporal_spike = config.enabled and candidate_if_enabled
                 depth_limit_exceeded = (
-                    config.max_depth_m is not None
-                    and identity.target_depth_m >= config.max_depth_m
+                    config.max_depth_m is not None and identity.target_depth_m >= config.max_depth_m
                 )
                 rejected = temporal_spike or depth_limit_exceeded
                 key = (
@@ -909,13 +908,9 @@ class FingertipStudentDataset(Dataset[dict[str, Any]]):
         bgr = cv2.imdecode(np.frombuffer(encoded, dtype=np.uint8), cv2.IMREAD_COLOR)
         if bgr is None or bgr.shape != (sample.height, sample.width, 3):
             raise ValueError(f"sample image shape differs from metadata: {sample.sample_id}")
-        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-        resized = cv2.resize(
-            rgb,
-            (self.image_size, self.image_size),
-            interpolation=cv2.INTER_CUBIC,
-        )
-        return np.ascontiguousarray(resized.transpose(2, 0, 1))
+        from .student_inference import resize_student_image_uint8
+
+        return resize_student_image_uint8(bgr, self.image_size)
 
     # データセットに含まれる標本の件数を返します。
     def __len__(self) -> int:

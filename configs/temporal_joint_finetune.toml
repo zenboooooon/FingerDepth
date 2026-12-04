@@ -1,0 +1,24 @@
+# Student全体（ViTを含む）とT=8 Temporalを同時更新する探索実験。
+
+[source]
+temporal_config = "configs/temporal_training.toml"
+student_checkpoint = "outputs/retrain_img6681_6682/fusion_layers_2/best_checkpoint.pt"
+temporal_checkpoint = "outputs/phase9_temporal/runs/b3e6923db65778ba/best_checkpoint.pt"
+
+[output]
+runs_dir = "outputs/phase9_temporal/joint_runs"
+image_cache_dir = "outputs/phase9_temporal/joint_image_cache"
+
+[training]
+epochs = 5
+block_size = 8
+num_workers = 4
+encoder_learning_rate = 0.000003
+student_learning_rate = 0.00003
+temporal_learning_rate = 0.0001
+weight_decay = 0.01
+huber_delta_m = 0.01
+student_loss_weight = 0.25
+gradient_clip = 1.0
+patience = 2
+seed = 20261014
